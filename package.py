@@ -20,9 +20,8 @@ manifest = f"""<?xml version="1.0" encoding="utf-8"?>
     <Description xml:space="preserve">{escape(p['description'])}</Description>
     <Tags>{','.join(p['keywords'])},__ext_blood</Tags>
     <Categories>{','.join(p['categories'])}</Categories>
-    <GalleryFlags>Public Preview</GalleryFlags>
+    <GalleryFlags>Public</GalleryFlags>
     <Properties>
-      <Property Id="Microsoft.VisualStudio.Code.PreRelease" Value="true" />
       <Property Id="Microsoft.VisualStudio.Services.Links.Source" Value="{escape(p['repository']['url'])}" />
       <Property Id="Microsoft.VisualStudio.Services.Links.GitHub" Value="{escape(p['repository']['url'])}" />
       <Property Id="Microsoft.VisualStudio.Services.Links.Support" Value="{escape(p['bugs']['url'])}" />

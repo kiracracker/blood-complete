@@ -6,13 +6,13 @@ Get syntax colors, local navigation and offline suggestions in VS Code for Blood
 
 ![Blood Complete highlighting a method, a service call and interpolated text](https://raw.githubusercontent.com/kiracracker/blood-complete/main/preview.png)
 
-## Install the preview
+## Install
 
-Download the VSIX from [GitHub Releases](https://github.com/kiracracker/blood-complete/releases). If you installed a previous build under the local-blood-tools publisher, disable that copy first to prevent duplicate suggestions. You can keep the separate LegacyCodeHQ language extension.
+Install [Blood Complete from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=kiracracker.blood-complete) or download the VSIX from [GitHub Releases](https://github.com/kiracracker/blood-complete/releases). If you installed a previous build under the local-blood-tools publisher, disable that copy first to prevent duplicate suggestions. You can keep the separate LegacyCodeHQ language extension.
 
 ## Try it
 
-1. Open **Extensions: Install from VSIX...** in the Command Palette and choose the version 2 package. It updates version 1 under the same extension ID.
+1. If you downloaded the VSIX, run **Extensions: Install from VSIX...** in the Command Palette and select the file.
 2. Run **Developer: Reload Window** and then **Blood Complete: Open Playground**. This creates an unsaved sample in a new tab.
 3. Type `player.` inside `main`. Choose `label` to insert a method call. Use F12 on the name to jump to its definition.
 4. Start a new line, type `write_ou` and choose `write_out`. The extension inserts the full path and selects the argument. Replace it with `player.label()`, press Tab, then type `?` to propagate an I/O failure.
