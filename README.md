@@ -4,7 +4,9 @@
 
 Get syntax colors, local navigation and offline suggestions in VS Code for Blood 0.0.27. The extension includes a standard library index with 8,894 symbols and 18 editable snippets.
 
-![Blood Complete highlighting a method, a service call and interpolated text](https://raw.githubusercontent.com/kiracracker/blood-complete/main/preview.png)
+![Animated walkthrough of Open Playground, write_out, player.label() and Go to Definition](https://raw.githubusercontent.com/kiracracker/blood-complete/main/demo.gif)
+
+[Download the 18-second walkthrough (MP4)](https://github.com/kiracracker/blood-complete/raw/refs/heads/main/blood-complete-demo.mp4) · Animated example with on-screen instructions.
 
 ## Install
 

@@ -3,7 +3,7 @@
   "displayName": "Blood Complete",
   "icon": "icon.png",
   "description": "Offline autocomplete for Blood. Explore 8,894 standard library symbols, insert typed calls and navigate local definitions.",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "publisher": "kiracracker",
   "license": "MIT",
   "engines": {

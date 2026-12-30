@@ -70,7 +70,7 @@ source = out / (basename + '-source.zip')
 with ZipFile(source, 'w', ZIP_DEFLATED, compresslevel=9) as z:
     extras = ['adapter.test.js','core.test.js','model.test.js','check-examples.js','check-grammar.js',
               'host-package.json','host-test.js','index-stdlib.js','package.py']
-    for rel in files + extras + ['preview.png', '.gitignore', '.vscodeignore']:
+    for rel in files + extras + ['preview.png', 'demo.gif', 'blood-complete-demo.mp4', '.gitignore', '.vscodeignore']:
         z.write(root / rel, name + '/' + rel)
 for f in (vsix,source):
     with ZipFile(f) as z:
