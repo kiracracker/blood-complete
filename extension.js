@@ -1,0 +1,114 @@
+'use strict';
+const vscode = require('vscode');
+const lib = require('./catalog');
+const ctx = require('./context');
+const editorTools = require('./editor');
+const K = vscode.CompletionItemKind;
+const kinds = {
+  module:K.Module, service:K.Interface, trait:K.Interface, struct:K.Struct, enum:K.Enum,
+  variant:K.EnumMember, fn:K.Function, local:K.Function, operation:K.Method,
+  field:K.Field, const:K.Constant, layer:K.Class, bundle:K.Module, refined:K.TypeParameter,
+  variable:K.Variable, parameter:K.Variable, type:K.Class
+};
+const priority = new Map(['std','sys','Stdio','write_out','Fs','read_text','json','text',
+  'os','path','Vec','Map','encode','decode','join','len','push','new'].map((s,i)=>[s,i]));
+function settings(doc) {
+  const cfg = vscode.workspace.getConfiguration('bloodComplete',doc.uri);
+  return {insertArguments:cfg.get('insertArguments',true),localFunctions:cfg.get('localFunctions',true),
+    receiverMethods:cfg.get('receiverMethods',true),shortNames:cfg.get('shortNames',true),
+    model:editorTools.getModel(doc)};
+}
+function context(doc,pos) {
+  const offset=doc.offsetAt(pos);
+  const source=doc.getText();
+  // Keep analysis bounded on very large generated files.
+  const cfg=settings(doc);
+  const start=cfg.model?0:Math.max(0,offset-48000);
+  return {before:source.slice(start,offset),source:cfg.model?source:source.slice(start,offset+24000),
+    line:doc.lineAt(pos.line).text,cfg};
+}
+function docs(entry) {
+  const md=new vscode.MarkdownString();
+  md.appendCodeblock(lib.displaySig(entry),'blood');
+  if(entry.doc)md.appendText('\n\n'+entry.doc.replaceAll(String.fromCharCode(96),''));
+  return md;
+}
+function asItem(s,range,after,cfg) {
+  const {entry,label}=s;
+  const parsed=lib.call(entry);
+  const item=new vscode.CompletionItem(label, s.receiver ? K.Method : kinds[entry.kind] ?? K.Value);
+  item.range=range;
+  item.sortText=String(s.qualified?80:entry.start!==undefined?1:priority.get(label)??50).padStart(2,'0')+label;
+  if(s.qualified)item.label={label,description:lib.escapeName(entry.name)};
+  item.detail=lib.displaySig(entry);
+  item.documentation=docs(entry);
+  const insertion=lib.insertion(s,after,cfg.insertArguments);
+  if (insertion===label) item.insertText=label;
+  else {
+    item.insertText=new vscode.SnippetString(insertion);
+    if(parsed && lib.argumentsFor(s).length) item.command={command:'editor.action.triggerParameterHints',title:'Show parameters'};
+  }
+  return item;
+}
+function provideCompletionItems(doc,pos,token) {
+  if(token.isCancellationRequested || /(?:^|\/)(?:package|workspace)\.blood$/i.test(doc.uri.path))return;
+  const {before,source,line,cfg}=context(doc,pos);
+  const word=before.match(/[\w#]*$/)[0];
+  const after=line.slice(pos.character);
+  const suffix=after.match(/^[\w#]*/)[0];
+  const start=pos.translate(0,-word.length);
+  const range={inserting:new vscode.Range(start,pos),replacing:new vscode.Range(start,pos.translate(0,suffix.length))};
+  const results=ctx.complete(before,source,cfg);
+  const items=results.map(s=>asItem(s,range,after.slice(suffix.length),cfg));
+  if(cfg.shortNames && word.length && before.at(-word.length-1)!=='.' &&
+      (word.length<3 || results.filter(s=>s.qualified).length>=18)){
+    return new vscode.CompletionList(items,true);
+  }
+  return items;
+}
+function provideSignatureHelp(doc,pos) {
+  const {before,source,cfg}=context(doc,pos);
+  const hit=ctx.signature(before,source,cfg);
+  if(!hit)return;
+  const result=new vscode.SignatureHelp();
+  const info=new vscode.SignatureInformation(hit.label,hit.doc);
+  info.parameters=hit.parameters.map(p=>new vscode.ParameterInformation(p.span));
+  info.activeParameter=hit.active;
+  result.activeParameter=hit.active;
+  result.activeSignature=0;
+  result.signatures=[info];
+  return result;
+}
+function provideHover(doc,pos) {
+  const range=doc.getWordRangeAtPosition(pos,/(?:r#)?[A-Za-z_]\w*/);
+  if (!range)return;
+  const {before,source,cfg}=context(doc,range.end);
+  const code=cfg.model?cfg.model.code.slice(0,before.length):ctx.codeAt(before);
+  if(code===undefined)return;
+  const s=cfg.model?cfg.model.at(before.length-1):ctx.findSymbol(ctx.pathAt(code),code,source,cfg);
+  if(s)return new vscode.Hover(docs(s.entry),range);
+}
+async function search() {
+  const editor=vscode.window.activeTextEditor;
+  if(!editor || editor.document.languageId!=='blood')return;
+  const doc=editor.document, version=doc.version, selection=editor.selection;
+  const picked=await vscode.window.showQuickPick(lib.data.symbols.map(entry=>({
+    label:lib.escapeName(entry.name), description:entry.kind, detail:lib.displaySig(entry), entry
+  })),{title:'Blood Complete  ·  Standard library '+lib.data.version,
+    placeHolder:'Find a symbol by name or type, then press Enter to insert it',matchOnDetail:true});
+  if(!picked || editor!==vscode.window.activeTextEditor || doc.version!==version)return;
+  const after=doc.lineAt(selection.end.line).text.slice(selection.end.character);
+  const insert=lib.insertion(picked,after,settings(doc).insertArguments);
+  await editor.insertSnippet(new vscode.SnippetString(insert),selection);
+}
+function activate(context) {
+  const selector={language:'blood'};
+  editorTools.register(context,selector);
+  context.subscriptions.push(
+    vscode.languages.registerCompletionItemProvider(selector,{provideCompletionItems},'.'),
+    vscode.languages.registerSignatureHelpProvider(selector,{provideSignatureHelp},'(',','),
+    vscode.languages.registerHoverProvider(selector,{provideHover}),
+    vscode.commands.registerCommand('bloodComplete.search',search)
+  );
+}
+module.exports={activate};

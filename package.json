@@ -1,0 +1,131 @@
+{
+  "name": "blood-complete",
+  "displayName": "Blood Complete",
+  "icon": "icon.png",
+  "description": "Offline autocomplete for Blood. Explore 8,894 standard library symbols, insert typed calls and navigate local definitions.",
+  "version": "2.1.0",
+  "publisher": "kiracracker",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "keywords": [
+    "blood",
+    "autocomplete",
+    "intellisense",
+    "stdlib",
+    "highlighting",
+    "navigation"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:blood"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "blood",
+        "aliases": [
+          "Blood"
+        ],
+        "extensions": [
+          ".blood"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "blood",
+        "path": "./snippets.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "bloodComplete.search",
+        "title": "Blood Complete: Search Standard Library",
+        "enablement": "editorLangId == blood"
+      },
+      {
+        "command": "bloodComplete.playground",
+        "title": "Blood Complete: Open Playground"
+      }
+    ],
+    "configuration": {
+      "title": "Blood Complete",
+      "properties": {
+        "bloodComplete.insertArguments": {
+          "type": "boolean",
+          "default": true,
+          "description": "Insert call parentheses and editable arguments when completing functions."
+        },
+        "bloodComplete.localFunctions": {
+          "type": "boolean",
+          "default": true,
+          "description": "Suggest functions declared in the current file. Turn off if another provider offers duplicate local completions."
+        },
+        "bloodComplete.receiverMethods": {
+          "type": "boolean",
+          "default": true,
+          "description": "Suggest methods on variables with a recognized standard library type."
+        },
+        "bloodComplete.highlighting": {
+          "type": "string",
+          "enum": [
+            "vivid",
+            "theme"
+          ],
+          "default": "vivid",
+          "enumDescriptions": [
+            "Add distinct Blood colors in light and dark editors. High contrast uses theme colors.",
+            "Use just the editor theme and syntax grammar."
+          ],
+          "description": "Choose Blood syntax colors without changing the active theme."
+        },
+        "bloodComplete.shortNames": {
+          "type": "boolean",
+          "default": true,
+          "description": "After three letters, suggest common standard library functions with their full paths."
+        },
+        "bloodComplete.documentHighlights": {
+          "type": "boolean",
+          "default": true,
+          "description": "Highlight reads and writes of a selected local name in this file."
+        }
+      }
+    },
+    "grammars": [
+      {
+        "language": "blood",
+        "scopeName": "source.blood.complete",
+        "path": "./blood.tmLanguage.json"
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node --test core.test.js adapter.test.js model.test.js",
+    "index": "node index-stdlib.js",
+    "package": "python package.py"
+  },
+  "preview": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kiracracker/blood-complete.git"
+  },
+  "homepage": "https://github.com/kiracracker/blood-complete#readme",
+  "bugs": {
+    "url": "https://github.com/kiracracker/blood-complete/issues"
+  }
+}

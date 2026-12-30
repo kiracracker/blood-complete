@@ -1,0 +1,23 @@
+namespace playground
+
+// Put the cursor on a name to see its uses. Press F12 to visit its definition.
+struct Player {
+    name: str,
+    score: u64,
+}
+
+fn Player.label(player: Player) -> str {
+    let name = player.name.trim()
+    "$name scored ${player.score}\n"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let player = Player { name: "Ada", score: 42 }
+    // Try replacing the next line by typing write_ou and accepting the suggestion.
+    std.sys.Stdio.write_out(player.label())?
+}
+
+test "display the score" {
+    let player = Player { name: " Ada ", score: 42 }
+    assert player.label() == "Ada scored 42\n"
+}

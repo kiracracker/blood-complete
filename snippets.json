@@ -1,0 +1,154 @@
+{
+  "Main with standard output": {
+    "prefix": "bmain",
+    "body": [
+      "pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {",
+      "\tstd.sys.Stdio.write_out(\"${1:Hello, Blood!}\\n\")?",
+      "\t$0",
+      "}"
+    ],
+    "description": "Main function with standard output and I/O error propagation"
+  },
+  "Write to stdout": {
+    "prefix": "bout",
+    "body": [
+      "std.sys.Stdio.write_out(${1:\"Hello!\\n\"})?$0"
+    ],
+    "description": "Write bytes or text to stdout and propagate I/O errors"
+  },
+  "Write to stderr": {
+    "prefix": "berr",
+    "body": [
+      "std.sys.Stdio.eprintln(${1:\"message\"})$0"
+    ],
+    "description": "Print a line to stderr using std.sys.Stdio"
+  },
+  "Read a text file": {
+    "prefix": "bread",
+    "body": [
+      "let ${1:text} = std.sys.Fs.read_text(${2:\"file.txt\"})?$0"
+    ],
+    "description": "Read a UTF-8 file using std.sys.Fs and propagate IoError or Malformed"
+  },
+  "Test a condition": {
+    "prefix": "btest",
+    "body": [
+      "test \"${1:example}\" {",
+      "\tassert ${2:1u64 + 1 == 2}",
+      "\t$0",
+      "}"
+    ],
+    "description": "Add a test with an assertion"
+  },
+  "Range loop": {
+    "prefix": "bfor",
+    "body": [
+      "for ${1:i} in 0..${2:10} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Iterate over a half-open range"
+  },
+  "Encode JSON": {
+    "prefix": "bjson",
+    "body": [
+      "let ${1:json} = std.json.encode(${2:value})$0"
+    ],
+    "description": "Encode a value implementing std.Json"
+  },
+  "Match an option": {
+    "prefix": "boption",
+    "body": [
+      "match ${1:option} {",
+      "\t.Some(${2:x}) => ${3:x},",
+      "\t.None => ${4:0},",
+      "}$0"
+    ],
+    "description": "Handle both Option variants"
+  },
+  "Define a function": {
+    "prefix": "bfn",
+    "body": [
+      "fn ${1:double}(${2:x}: ${3:u64}) -> ${4:u64} {",
+      "\t${5:x + x}",
+      "}$0"
+    ],
+    "description": "Add a typed function"
+  },
+  "Define a struct": {
+    "prefix": "bstruct",
+    "body": [
+      "struct ${1:Point} {",
+      "\t${2:x}: ${3:u64},",
+      "\t${4:y}: ${5:u64},",
+      "}$0"
+    ],
+    "description": "Define a struct"
+  },
+  "Define an enum": {
+    "prefix": "benum",
+    "body": [
+      "enum ${1:Status} {",
+      "\t${2:Ready},",
+      "\t${3:Busy},",
+      "}$0"
+    ],
+    "description": "Define an enum"
+  },
+  "Declare a typed constant": {
+    "prefix": "bconst",
+    "body": [
+      "const ${1:LIMIT}: ${2:u64} = ${3:100}$0"
+    ],
+    "description": "Declare a typed constant"
+  },
+  "Create a vector": {
+    "prefix": "bvec",
+    "body": [
+      "let ${1:items} = Vec.new<${2:u64}>()$0"
+    ],
+    "description": "Create a vector"
+  },
+  "Push a value into a vector": {
+    "prefix": "bpush",
+    "body": [
+      "${1:items}.push(move ${2:value})$0"
+    ],
+    "description": "Push a value into a vector"
+  },
+  "Create a map": {
+    "prefix": "bmap",
+    "body": [
+      "let ${1:scores} = Map.new<${2:str}, ${3:u64}>()$0"
+    ],
+    "description": "Create a map"
+  },
+  "Conditional expression": {
+    "prefix": "bif",
+    "body": [
+      "if ${1:flag} {",
+      "\t${2:1u64}",
+      "} else {",
+      "\t${3:0u64}",
+      "}$0"
+    ],
+    "description": "Conditional expression"
+  },
+  "Match a Result": {
+    "prefix": "bresult",
+    "body": [
+      "match ${1:result} {",
+      "\t.Ok(${2:v}) => ${3:v},",
+      "\t.Err(_) => ${4:0},",
+      "}$0"
+    ],
+    "description": "Match a Result"
+  },
+  "Trim a string": {
+    "prefix": "btrim",
+    "body": [
+      "let ${1:clean} = ${2:text}.trim()$0"
+    ],
+    "description": "Trim a string"
+  }
+}

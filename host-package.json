@@ -1,0 +1,7 @@
+{
+  "name":"blood-complete-test-host",
+  "version":"0.0.1",
+  "publisher":"local-blood-tools",
+  "engines":{"vscode":"^1.91.0"},
+  "description":"Empty development host for exercising the installed Blood Complete VSIX."
+}

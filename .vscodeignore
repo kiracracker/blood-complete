@@ -1,0 +1,10 @@
+*.test.js
+check-*.js
+host-*
+index-stdlib.js
+package.py
+dist/**
+*.vsix
+*.zip
+.gitignore
+preview.png
