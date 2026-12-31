@@ -42,14 +42,15 @@ const mock={
   Location:class {constructor(uri,range){Object.assign(this,{uri,range});}},
   DocumentSymbol:class {constructor(name,detail,kind,range,selectionRange){Object.assign(this,{name,detail,kind,range,selectionRange});}},
   DecorationRangeBehavior:{ClosedClosed:1},
-  workspace:{getConfiguration:()=>({get:(name,fallback)=>name==='highlighting'&&appearance||fallback}),
+  workspace:{textDocuments:[],onDidOpenTextDocument:idle,onDidCloseTextDocument:idle,onDidSaveTextDocument:idle,
+    onDidGrantWorkspaceTrust:idle,onDidChangeWorkspaceFolders:idle,getConfiguration:()=>({get:(name,fallback)=>name==='highlighting'&&appearance||fallback}),
     onDidChangeTextDocument:idle,onDidChangeConfiguration:idle,
     openTextDocument:async data=>data},
-  languages:{registerCompletionItemProvider:register('complete'),registerSignatureHelpProvider:register('signature'),
+  languages:{createDiagnosticCollection:idle,registerFoldingRangeProvider:idle,registerWorkspaceSymbolProvider:idle,registerCompletionItemProvider:register('complete'),registerSignatureHelpProvider:register('signature'),
     registerHoverProvider:register('hover'),registerDocumentHighlightProvider:register('highlight'),
     registerDefinitionProvider:register('definition'),registerDocumentSymbolProvider:register('outline')},
   commands:{registerCommand(id,handler){providers[id]=handler;return {dispose(){}};}},
-  window:{visibleTextEditors:[],activeColorTheme:{kind:2},
+  window:{createOutputChannel:idle,visibleTextEditors:[],activeColorTheme:{kind:2},
     onDidChangeVisibleTextEditors:f=>{providers.refresh=f;return idle();},
     onDidChangeActiveColorTheme:idle,onDidChangeTextEditorVisibleRanges:idle,
     createTextEditorDecorationType:opt=>({...opt,...idle()}),showTextDocument:async doc=>{providers.demo=doc;}}
@@ -95,6 +96,8 @@ test('member insert and replace ranges retain the namespace and do not double pa
 test('registered providers return hover text and the correct parameter span',()=>{
   const hover=providers.hover.provider.provideHover(...input('std.sys.Stdio.write_out'));
   assert.match(hover.contents.value,/std.sys.IoError/);
+  assert.match(hover.contents.value,/Example call/);
+  assert.equal(typeof providers['bloodComplete.run'],'function');
   const help=providers.signature.provider.provideSignatureHelp(...input('std.text.join(parts, '));
   assert.equal(help.activeParameter,1);
   const signature=help.signatures[0];
@@ -146,4 +149,21 @@ test('visible decorations respect editor language, theme and opt-out setting',as
   mock.window.activeColorTheme.kind=3;await refresh();assert.equal(colors(),0);
   document.languageId='javascript';mock.window.activeColorTheme.kind=2;await refresh();assert.equal(colors(),0);
   for(const d of subscriptions)d.dispose();
+});
+
+test('external services keep separate native symbols, docs and signatures',()=>{
+ const src='shareable extern service Audio {\n /// Read a sample\n fn read(count: u32) -> i32 = "audio_read"\n}\nextern service Disk { fn read() -> bool = "disk_read" }\nservice Internal { fn read() -> bool }\nAudio.';
+ const item=get(src).find(x=>x.label==='read');
+ assert.match(item.detail,/fn Audio.read.*audio_read.*extern/);
+ assert.match(item.documentation.value,/Read a sample/);
+ assert.match(item.documentation.value,/Audio.read\(10\)/);
+ assert.equal(item.insertText.value,'read($'+'{1:count})$0');
+ const [doc,pos]=input(src+'read');
+ assert.equal(providers.definition.provider.provideDefinition(doc,pos).range.start.line,2);
+ assert.match(providers.hover.provider.provideHover(doc,pos).contents.value,/audio_read/);
+ assert.equal(providers.outline.provider.provideDocumentSymbols(doc)[0].children[0].name,'Audio.read');
+ const sig=providers.signature.provider.provideSignatureHelp(...input(src+'read(')).signatures[0];
+ assert.equal(sig.label.slice(...sig.parameters[0].label),'count: u32');
+ assert.match(get(src.slice(0,-6)+'Disk.').find(x=>x.label==='read').detail,/disk_read/);
+ assert.doesNotMatch(get(src.slice(0,-6)+'Internal.').find(x=>x.label==='read').detail,/extern/);
 });

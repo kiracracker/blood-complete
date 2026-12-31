@@ -46,6 +46,17 @@ async function run() {
     report('Hover displays I/O errors');
     assert((await vscode.commands.getCommands()).includes('bloodComplete.search'));
     report('Search command registered');
+    assert(h.some(x=>x.contents.some(c=>c.value?.includes('Example call'))));
+    if(process.env.BLOOD_SAMPLE){
+      const file=await vscode.workspace.openTextDocument(vscode.Uri.file(process.env.BLOOD_SAMPLE));
+      await vscode.window.showTextDocument(file);
+      for(const action of ['check','build','test','run']){
+        report('Starting '+action);
+        const status=await vscode.commands.executeCommand('bloodComplete.'+action);
+        assert.equal(status,0,action);
+        report(action+' OK');
+      }
+    }
     report('PASS');
   } catch(e) {report('FAIL '+(e.stack||e));throw e;}
   finally {if(process.env.BLOOD_TEST_REPORT)fs.writeFileSync(process.env.BLOOD_TEST_REPORT,log.join('\n'));}

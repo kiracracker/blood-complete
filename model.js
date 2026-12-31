@@ -131,6 +131,7 @@ function analyze(text){
     for(let i=open+1;i<end;i++){
       if(v(i)===','){expected=true;continue;}
       if(t[i].pair>i){i=t[i].pair;continue;}
+      if(!expected && v(i+1)===':' && /\n/.test(code.slice(t[i-1].e,t[i].s)))expected=true;
       if(!expected || !ident.test(v(i)) || ['pub','priv'].includes(v(i)))continue;
       const variant=owner.kind==='enum';
       if(!variant && v(i+1)!==':')continue;
@@ -162,6 +163,32 @@ function analyze(text){
     const stop=t[body]?.s??text.length;
     const sig=code.slice(t[start].s,stop).trim().replace(/\s+/g,' ');
     const entry=symbol(key,'local',name,sig,{body:t[body]?.body,fullStart:t[start].s});
+    const service=types.get(t[i].scope.owner);
+    const comment=[];
+    let cursor=text.lastIndexOf('\n',entry.fullStart-1);
+    for(let count=0;cursor>0&&count<12;count++){
+      const prev=text.lastIndexOf('\n',cursor-1);
+      const match=text.slice(prev+1,cursor).match(/^\s*\/\/\/?\s?(.*)/);
+      if(!match)break;
+      comment.unshift(match[1].trim());
+      cursor=prev;
+    }
+    if(comment.length)entry.doc=comment.join('\n');
+    if(service?.kind==='service'&&service.body===t[i].scope){
+      entry.name=service.name+'.'+name;
+      if(service.external){
+        entry.external=true;
+        for(let k=end+1;k<body;k++){
+          if(v(k)!=='='||!t[k+1]?.literal)continue;
+          const literal=text.slice(t[k+1].s,t[k+1].e);
+          entry.native=literal.match(/^"([^"\r\n]+)"$/)?.[1];
+          break;
+        }
+      }
+      entry.sig=sig.replace(/\s*=.*$/,'').replace('fn '+name,'fn '+entry.name);
+      service.methods.set(name,entry);
+      roots.set(entry.name,entry);
+    }
     const parsed=lib.call(entry);
     if(!parsed)return;
     if(t[i].scope===root){roots.set(name,entry);decls.push(entry);}
@@ -180,6 +207,10 @@ function analyze(text){
       let j=i+2;
       while(j<Math.min(i+90,t.length)&&!['{','fn',';','=','}'].includes(v(j)))j++;
       const e=symbol(i+1,a.v,next,a.v+' '+next,{fields:new Map(),methods:new Map(),body:t[j]?.body,fullStart:a.s});
+      if(a.v==='service'&&v(i-1)==='extern'){
+        e.external=true;
+        e.sig='extern '+e.sig;
+      }
       roots.set(next,e);types.set(next,e);decls.push(e);
       if(e.body && ['struct','enum'].includes(a.v))fields(e,j);
     }
@@ -327,7 +358,7 @@ function analyze(text){
     const entry=resolveToken(i);
     if(!entry)return;
     const receiver=v(i-1)==='.'&&!types.has(v(i-2))&&!lib.byName.has(lib.qualify(pathEnding(i)));
-    return {entry,label:v(i),receiver};
+    return {entry,label:v(i),receiver,object:receiver&&ident.test(v(i-2))?v(i-2):undefined};
   }
   function beforeIndex(offset){
     let lo=0,hi=t.length;

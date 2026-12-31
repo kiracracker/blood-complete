@@ -2,8 +2,8 @@
   "name": "blood-complete",
   "displayName": "Blood Complete",
   "icon": "icon.png",
-  "description": "Offline autocomplete for Blood. Explore 8,894 standard library symbols, insert typed calls and navigate local definitions.",
-  "version": "2.2.1",
+  "description": "Write and run Blood in VS Code. Get IntelliSense, hover examples, C bindings, language server navigation and separate Run, Build, Check and Test actions.",
+  "version": "3.0.1",
   "publisher": "kiracracker",
   "license": "MIT",
   "engines": {
@@ -15,11 +15,13 @@
   ],
   "keywords": [
     "blood",
-    "autocomplete",
+    "blood language",
     "intellisense",
-    "stdlib",
-    "highlighting",
-    "navigation"
+    "autocomplete",
+    "lsp",
+    "syntax highlighting",
+    "ffi",
+    "snippets"
   ],
   "main": "./extension.js",
   "activationEvents": [
@@ -43,7 +45,11 @@
         "extensions": [
           ".blood"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./blood.svg",
+          "dark": "./blood.svg"
+        }
       }
     ],
     "snippets": [
@@ -61,6 +67,56 @@
       {
         "command": "bloodComplete.playground",
         "title": "Blood Complete: Open Playground"
+      },
+      {
+        "command": "bloodComplete.run",
+        "title": "Blood Complete: Run",
+        "icon": "$(play)",
+        "enablement": "editorLangId == blood && isWorkspaceTrusted"
+      },
+      {
+        "command": "bloodComplete.build",
+        "title": "Blood Complete: Build",
+        "icon": "$(tools)",
+        "enablement": "editorLangId == blood && isWorkspaceTrusted"
+      },
+      {
+        "command": "bloodComplete.release",
+        "title": "Blood Complete: Build Release",
+        "icon": "$(package)",
+        "enablement": "editorLangId == blood && isWorkspaceTrusted"
+      },
+      {
+        "command": "bloodComplete.check",
+        "title": "Blood Complete: Check",
+        "icon": "$(check)",
+        "enablement": "editorLangId == blood && isWorkspaceTrusted"
+      },
+      {
+        "command": "bloodComplete.test",
+        "title": "Blood Complete: Test",
+        "icon": "$(beaker)",
+        "enablement": "editorLangId == blood && isWorkspaceTrusted"
+      },
+      {
+        "command": "bloodComplete.runFile",
+        "title": "Blood Complete: Run File",
+        "icon": "$(play)",
+        "enablement": "editorLangId == blood && isWorkspaceTrusted"
+      },
+      {
+        "command": "bloodComplete.runBuilt",
+        "title": "Blood Complete: Run Existing Executable",
+        "icon": "$(play)",
+        "enablement": "editorLangId == blood && isWorkspaceTrusted"
+      },
+      {
+        "command": "bloodComplete.restartServer",
+        "title": "Blood Complete: Restart Language Server"
+      },
+      {
+        "command": "bloodComplete.fileIcon",
+        "title": "Blood Complete: Use Official Blood File Icon in Material Icon Theme"
       }
     ],
     "configuration": {
@@ -103,6 +159,27 @@
           "type": "boolean",
           "default": true,
           "description": "Highlight reads and writes of a selected local name in this file."
+        },
+        "bloodComplete.compilerPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Absolute path to the Blood compiler. Leave empty to find blood on PATH."
+        },
+        "bloodComplete.runArguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "resource",
+          "description": "Arguments to pass to the program, one per item."
+        },
+        "bloodComplete.languageServer": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Start blood lsp for saved Blood files in trusted folders. Disable if another extension runs the server."
         }
       }
     },
@@ -112,10 +189,92 @@
         "scopeName": "source.blood.complete",
         "path": "./blood.tmLanguage.json"
       }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "bloodComplete.run",
+          "when": "editorLangId == blood",
+          "group": "navigation@1"
+        },
+        {
+          "command": "bloodComplete.build",
+          "when": "editorLangId == blood",
+          "group": "navigation@2"
+        },
+        {
+          "command": "bloodComplete.check",
+          "when": "editorLangId == blood",
+          "group": "navigation@3"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "bloodComplete.run",
+          "when": "editorLangId == blood",
+          "group": "5_blood@1"
+        },
+        {
+          "command": "bloodComplete.build",
+          "when": "editorLangId == blood",
+          "group": "5_blood@2"
+        },
+        {
+          "command": "bloodComplete.release",
+          "when": "editorLangId == blood",
+          "group": "5_blood@3"
+        },
+        {
+          "command": "bloodComplete.check",
+          "when": "editorLangId == blood",
+          "group": "5_blood@4"
+        },
+        {
+          "command": "bloodComplete.test",
+          "when": "editorLangId == blood",
+          "group": "5_blood@5"
+        },
+        {
+          "command": "bloodComplete.runFile",
+          "when": "editorLangId == blood",
+          "group": "5_blood@6"
+        },
+        {
+          "command": "bloodComplete.runBuilt",
+          "when": "editorLangId == blood",
+          "group": "5_blood@7"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "bloodComplete.run",
+        "key": "ctrl+alt+f5",
+        "mac": "cmd+alt+f5",
+        "when": "editorTextFocus && editorLangId == blood && isWorkspaceTrusted"
+      },
+      {
+        "command": "bloodComplete.build",
+        "key": "ctrl+alt+b",
+        "mac": "cmd+alt+b",
+        "when": "editorTextFocus && editorLangId == blood && isWorkspaceTrusted"
+      },
+      {
+        "command": "bloodComplete.check",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c",
+        "when": "editorTextFocus && editorLangId == blood && isWorkspaceTrusted"
+      },
+      {
+        "command": "bloodComplete.test",
+        "key": "ctrl+alt+t",
+        "mac": "cmd+alt+t",
+        "when": "editorTextFocus && editorLangId == blood && isWorkspaceTrusted"
+      }
     ]
   },
   "scripts": {
-    "test": "node --test core.test.js adapter.test.js model.test.js",
+    "test": "node --test core.test.js adapter.test.js model.test.js tools.test.js server.test.js",
     "index": "node index-stdlib.js",
     "package": "python package.py"
   },
@@ -126,5 +285,9 @@
   "homepage": "https://github.com/kiracracker/blood-complete#readme",
   "bugs": {
     "url": "https://github.com/kiracracker/blood-complete/issues"
+  },
+  "galleryBanner": {
+    "color": "#15141a",
+    "theme": "dark"
   }
 }

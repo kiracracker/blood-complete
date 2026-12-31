@@ -27,10 +27,15 @@ function context(doc,pos) {
   return {before:source.slice(start,offset),source:cfg.model?source:source.slice(start,offset+24000),
     line:doc.lineAt(pos.line).text,cfg};
 }
-function docs(entry) {
-  const md=new vscode.MarkdownString();
-  md.appendCodeblock(lib.displaySig(entry),'blood');
-  if(entry.doc)md.appendText('\n\n'+entry.doc.replaceAll(String.fromCharCode(96),''));
+const {help}=require('./help');
+function docs(s,md=new vscode.MarkdownString()) {
+  const entry=s.entry;
+  if(!md.value)md.appendCodeblock(lib.displaySig(entry),'blood');
+  const example=help(s);
+  if(example){
+    md.appendText('\n\n'+example.description+'\n\nExample call (adapt variables to your code)\n');
+    md.appendCodeblock(example.code,'blood');
+  }else if(entry.doc)md.appendText('\n\n'+entry.doc.replaceAll(String.fromCharCode(96),''));
   return md;
 }
 function asItem(s,range,after,cfg) {
@@ -41,7 +46,7 @@ function asItem(s,range,after,cfg) {
   item.sortText=String(s.qualified?80:entry.start!==undefined?1:priority.get(label)??50).padStart(2,'0')+label;
   if(s.qualified)item.label={label,description:lib.escapeName(entry.name)};
   item.detail=lib.displaySig(entry);
-  item.documentation=docs(entry);
+  item.documentation=docs(s);
   const insertion=lib.insertion(s,after,cfg.insertArguments);
   if (insertion===label) item.insertText=label;
   else {
@@ -79,14 +84,21 @@ function provideSignatureHelp(doc,pos) {
   result.signatures=[info];
   return result;
 }
-function provideHover(doc,pos) {
+function provideHover(doc,pos,contents) {
   const range=doc.getWordRangeAtPosition(pos,/(?:r#)?[A-Za-z_]\w*/);
   if (!range)return;
   const {before,source,cfg}=context(doc,range.end);
   const code=cfg.model?cfg.model.code.slice(0,before.length):ctx.codeAt(before);
   if(code===undefined)return;
   const s=cfg.model?cfg.model.at(before.length-1):ctx.findSymbol(ctx.pathAt(code),code,source,cfg);
-  if(s)return new vscode.Hover(docs(s.entry),range);
+  const md=new vscode.MarkdownString();
+  for(const part of [contents].flat().filter(Boolean)){
+    if(typeof part==='string')md.appendMarkdown(part);
+    else if(part.language)md.appendCodeblock(part.value,part.language);
+    else if(part.kind==='markdown')md.appendMarkdown(part.value);
+    else md.appendText(part.value);
+  }
+  if(s||md.value)return new vscode.Hover(s?docs(s,md):md,range);
 }
 async function search() {
   const editor=vscode.window.activeTextEditor;
@@ -101,13 +113,35 @@ async function search() {
   const insert=lib.insertion(picked,after,settings(doc).insertArguments);
   await editor.insertSnippet(new vscode.SnippetString(insert),selection);
 }
+// Material Icon Theme resolves custom SVG paths from its dist directory.
+async function fileIcon(context,manual){
+  const theme=vscode.extensions?.getExtension('PKief.material-icon-theme');
+  const warn=msg=>{if(manual)vscode.window.showWarningMessage(msg);};
+  if(!theme||!context.extensionPath)return warn('Material Icon Theme is unavailable.');
+  const path=require('node:path');
+  if(path.dirname(theme.extensionPath)!==path.dirname(context.extensionPath))
+    return warn('Both extensions must be installed in the same extensions directory.');
+  const config=vscode.workspace.getConfiguration('material-icon-theme');
+  const associations=config.inspect('files.associations')?.globalValue||{};
+  const key='*.blood';
+  const previous=associations[key];
+  const icon='../../'+path.basename(context.extensionPath)+'/blood';
+  if(!manual && !/^\.\.\/\.\.\/kiracracker\.blood-complete-[\d.]+\/blood$/i.test(previous||''))return;
+  if(previous!==icon)await config.update('files.associations',{...associations,[key]:icon},vscode.ConfigurationTarget.Global);
+  if(manual)vscode.window.showInformationMessage('Blood file icon configured for Material Icon Theme.');
+}
 function activate(context) {
+  fileIcon(context,false).catch(e=>console.warn('Blood icon refresh failed',e));
+  context.subscriptions.push(vscode.commands.registerCommand('bloodComplete.fileIcon',()=>fileIcon(context,true)));
   const selector={language:'blood'};
-  editorTools.register(context,selector);
+  const provide=require('./server').register(vscode,context);
+  editorTools.register(context,selector,provide);
+  require('./tasks').register(vscode,context);
   context.subscriptions.push(
     vscode.languages.registerCompletionItemProvider(selector,{provideCompletionItems},'.'),
     vscode.languages.registerSignatureHelpProvider(selector,{provideSignatureHelp},'(',','),
-    vscode.languages.registerHoverProvider(selector,{provideHover}),
+    vscode.languages.registerHoverProvider(selector,{provideHover:(doc,pos,token)=>
+      provide('hover',doc,pos,token,()=>provideHover(doc,pos),contents=>provideHover(doc,pos,contents))}),
     vscode.commands.registerCommand('bloodComplete.search',search)
   );
 }

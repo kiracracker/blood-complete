@@ -46,6 +46,7 @@ function outline(doc){
     const item=new vscode.DocumentSymbol(e.name,e.sig,kinds[e.kind]??K.Object,
       range(doc,e.fullStart??e.start,end),range(doc,e.start,e.end));
     if(e.fields)item.children=Array.from(e.fields.values(),make);
+    if(e.external&&e.methods)item.children=Array.from(e.methods.values(),make);
     return item;
   }
   return m.decls.map(make);
@@ -58,12 +59,17 @@ async function playground(){
 
 // Keep the user's theme and other languages untouched. Paint only visible
 // Blood ranges, and let high-contrast themes choose all of their own colors.
-function register(context,selector){
+function register(context,selector,provide){
   const {window,workspace,languages,commands}=vscode;
   const keep=(...items)=>context.subscriptions.push(...items);
   keep(languages.registerDocumentHighlightProvider(selector,{provideDocumentHighlights:highlight}),
-    languages.registerDefinitionProvider(selector,{provideDefinition:definition}),
-    languages.registerDocumentSymbolProvider(selector,{provideDocumentSymbols:outline},{label:'Blood Complete'}),
+    languages.registerDefinitionProvider(selector,{provideDefinition:(doc,pos,token)=>
+      provide('definition',doc,pos,token,()=>definition(doc,pos))}),
+    languages.registerDocumentSymbolProvider(selector,{provideDocumentSymbols:(doc,token)=>
+      provide('documentSymbol',doc,null,token,()=>outline(doc),items=>{
+        const names=new Set(items.map(i=>i.name));
+        return items.concat((outline(doc)||[]).filter(i=>!names.has(i.name)));
+      })},{label:'Blood Complete'}),
     commands.registerCommand('bloodComplete.playground',playground));
   const brushes=new Map();
   for(const [kind,[dark,light]] of Object.entries(palette)){

@@ -97,6 +97,7 @@ function roots() {
 }
 function displaySig(entry) {
   const sig=entry.sig.replace(/\bstd\.test\b/g,'std.r#test');
+  if(entry.external)return sig+(entry.native?' = "'+entry.native+'"':'')+'  // extern';
   if (entry.kind!=='operation') return sig;
   const parts=sig.replace(/ = "[^"]*"$/, '').split(' fails ');
   parts[0]+=' needs { '+escapeName(parent(entry.name))+' }';
