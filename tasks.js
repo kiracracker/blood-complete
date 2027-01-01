@@ -1,7 +1,11 @@
 'use strict';
 const path=require('node:path');
 const fs=require('node:fs/promises');
-const actions={run:'Run',runFile:'Run File',runBuilt:'Run Existing Executable',build:'Build',release:'Build Release',check:'Check',test:'Test'};
+const {compilerPath}=require('./server');
+const {consoleTab,plain}=require('./runner');
+const {tracker}=require('./issues');
+const winlibs=require('./winlibs');
+const actions={run:'Run',runFile:'Run File',runBuilt:'Run Existing Executable',build:'Build',release:'Build Release',check:'Check',test:'Test',lint:'Lint'};
 async function project(file,limit){
   let dir=path.dirname(file);
   for(;;){
@@ -23,12 +27,29 @@ function plan(action,file,root,args=[]){
   if(!root)throw Error('Open a Blood package to '+action+'. A standalone file supports Run only.');
   return action==='release'?['build','--release']:[action];
 }
-function register(v,context){
-  const {workspace:w,window:ui,tasks}=v;
+function register(v,context,getModel){
+  const {workspace:w,window:ui}=v;
+  const begin=tracker(v,context);
+  const tabs=new Map(),active=new Map();
+  const log=ui.createOutputChannel('Blood Commands');
+  const failures=ui.createOutputChannel('Blood Failures');
+  function failure(e){
+    log.appendLine('Blood Complete: '+plain(e.message));
+    log.show(true);
+  }
+  context.subscriptions.push(log,failures,
+    v.commands.registerCommand('bloodComplete.showFailures',()=>failures.show(true)),{dispose(){for(const tab of tabs.values())tab.dispose();}},
+    v.commands.registerCommand('bloodComplete.showCommandLog',()=>log.show(true)),
+    v.commands.registerCommand('bloodComplete.stop',async()=>{
+      if(active.size===1)return active.values().next().value.stop();
+      if(!active.size)return;
+      const selected=await ui.showQuickPick([...active.keys()],{title:'Stop Blood in…'});
+      if(selected)active.get(selected)?.stop();
+    }));
   const pending=new Set();
-  async function start(action){
+  async function start(action,selectedDoc,filter,token,output){
     if(!w.isTrusted)throw Error('Running Blood requires a trusted workspace.');
-    const doc=ui.activeTextEditor?.document;
+    const doc=selectedDoc||ui.activeTextEditor?.document;
     if(!doc||doc.languageId!=='blood')throw Error('Open a Blood file first.');
     if(doc.isUntitled){await v.commands.executeCommand('workbench.action.files.save');return;}
     if(doc.uri.scheme!=='file')throw Error('Open a Blood file on disk.');
@@ -39,9 +60,9 @@ function register(v,context){
     pending.add(cwd);
     try{
       const cfg=w.getConfiguration('bloodComplete',doc.uri);
-      const compiler=cfg.get('compilerPath','').trim()||'blood';
-      if(action!=='runBuilt'&&compiler!=='blood'&&!path.isAbsolute(compiler))throw Error('Set Blood Complete: Compiler Path to an absolute path.');
-      if(action!=='runBuilt'&&compiler!=='blood')await fs.access(compiler);
+      const compiler=compilerPath(cfg.get('compilerPath','').trim());
+      if(action!=='runBuilt'&&!compiler)throw Error('Set Blood Complete: Compiler Path to an absolute path.');
+      if(action!=='runBuilt'&&compiler)await fs.access(compiler);
       const args=['run','runFile','runBuilt'].includes(action)?cfg.get('runArguments',[]):[];
       if(!Array.isArray(args)||args.some(x=>typeof x!=='string'))throw Error('Run Arguments must be a list of strings.');
       let program=compiler,argv;
@@ -56,29 +77,57 @@ function register(v,context){
         argv=args;
       }else{
         argv=plan(action,file,root,args);
+        if(selectedDoc){
+          if(!root||doc.isDirty)throw Error('Save the test file inside a Blood package.');
+          argv=['test',...(filter?['-k',filter]:[]),'.'+path.sep+path.relative(cwd,file)];
+        }
         if(doc.isDirty&&!await doc.save())return;
         if(root && w.textDocuments.some(d=>d.isDirty&&d.uri.scheme==='file'&&d.uri.fsPath.startsWith(root+path.sep)&&d.fileName.endsWith('.blood')))
         throw Error('Save the other modified Blood files in this package first.');
       }
-      const processTask=new v.ProcessExecution(program,argv,{cwd});
-      const task=new v.Task({type:'bloodComplete',action,entry:file},folder||v.TaskScope.Global,
-        actions[action],'Blood Complete',processTask,[]);
-      if(action==='build'||action==='release')task.group=v.TaskGroup.Build;
-      if(action==='test')task.group=v.TaskGroup.Test;
-      task.presentationOptions={reveal:v.TaskRevealKind.Always,panel:v.TaskPanelKind.Dedicated,focus:action.startsWith('run')};
-      const exec=await tasks.executeTask(task);
-      const exit=await new Promise(resolve=>{
-        let status;
-        const a=tasks.onDidEndTaskProcess(e=>{if(e.execution===exec)status=e.exitCode;});
-        const b=tasks.onDidEndTask(e=>{if(e.execution===exec){a.dispose();b.dispose();resolve(status);}});
-      });
-      if(exit===undefined)ui.showWarningMessage('Blood task stopped. If the compiler was not found, set Blood Complete: Compiler Path.');
-      return exit;
+      if(!w.isTrusted)throw Error('Running Blood requires a trusted workspace.');
+      if(token?.isCancellationRequested)return;
+      const key=JSON.stringify([cwd,action]);
+      let tab=tabs.get(key);
+      if(!tab){
+        tab=consoleTab(v,actions[action],()=>tabs.delete(key));
+        tabs.set(key,tab);
+      }
+      active.set(cwd,tab);
+      const mark=action==='runBuilt'?undefined:begin(cwd);
+      const link=mark&&require('./native').matchLinker(v,cwd,mark,getModel);
+      const suggestions=new Set();
+      const tail=[];
+      const report=line=>{
+        mark?.(line);link?.(line);output?.(line);
+        if(mark&&/(undefined (symbol|reference)|unresolved external symbol)/i.test(line)){
+          const hit=winlibs.lookup(line);
+          if(hit)suggestions.add(hit);
+        }
+        if(line.trim()){tail.push(line.slice(0,1000));if(tail.length>12)tail.shift();}
+      };
+      const started=Date.now();
+      const cancellation=token?.onCancellationRequested(()=>tab.stop());
+      let result;
+      try{result=await tab.run({program,argv,cwd,report,interactive:action.startsWith('run')});}
+      finally{cancellation?.dispose();}
+      const {code,status,stopped}=result;
+      const summary=plain('['+new Date(started).toLocaleTimeString()+'] '+actions[action]+
+        (filter?' · '+filter:'')+' · '+status+' · '+(Date.now()-started)+' ms · '+cwd);
+      log.appendLine(summary);
+      if(!stopped&&code!==0){
+        const tips=suggestions.size?'Windows libraries to check (Blood Complete: Find Windows Library)\n'+winlibs.summary(suggestions):'';
+        if(tips){tab.note(tips);output?.(tips.replace(/\n/g,'\r\n'));}
+        failures.appendLine([summary,...tail,tips].join('\n'));
+      }
+      return code;
     }finally{
+      active.delete(cwd);
       pending.delete(cwd);
     }
   }
   for(const id of Object.keys(actions))context.subscriptions.push(v.commands.registerCommand('bloodComplete.'+id,
-    ()=>start(id).catch(e=>{ui.showErrorMessage('Blood Complete: '+e.message); })));
+    ()=>start(id).catch(failure)));
+  return (doc,filter,token,output)=>start('test',doc,filter,token,output);
 }
 module.exports={register,plan,project};

@@ -433,6 +433,10 @@ function analyze(text){
     if(t[i].literal)return interpolations.find(r=>r.s<=at&&at<=r.e);
     return lookup(i);
   }
-  return {tokens:t,spans,code,marks,decls,roots,references,visible,memberList,at,lookup,beforeIndex,types};
+  return {source:text,tokens:t,spans,code,marks,decls,roots,references,visible,memberList,at,lookup,beforeIndex,types};
 }
-module.exports={analyze,codeAt,scan,shortNames};
+function validName(name){
+  return ident.test(name)&&name!=='_'&&!['true','false','region','recur','self','as'].includes(name)&&
+    ![keywords,declarations,control,effects,scalars].some(set=>set.has(name));
+}
+module.exports={analyze,codeAt,scan,shortNames,validName};

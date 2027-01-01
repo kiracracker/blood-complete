@@ -136,7 +136,12 @@ function activate(context) {
   const selector={language:'blood'};
   const provide=require('./server').register(vscode,context);
   editorTools.register(context,selector,provide);
-  require('./tasks').register(vscode,context);
+  require('./symbols').register(vscode,context,selector,editorTools.getModel,provide);
+  const executeTest=require('./tasks').register(vscode,context,editorTools.getModel);
+  require('./winlibs').register(vscode,context);
+  require('./native').register(vscode,context,editorTools.getModel);
+  require('./impact').register(vscode,context,editorTools.getModel,executeTest);
+  require('./explorer').register(vscode,context,executeTest);
   context.subscriptions.push(
     vscode.languages.registerCompletionItemProvider(selector,{provideCompletionItems},'.'),
     vscode.languages.registerSignatureHelpProvider(selector,{provideSignatureHelp},'(',','),

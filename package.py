@@ -61,7 +61,7 @@ types = """<?xml version="1.0" encoding="utf-8"?>
 for data in (manifest, types):
     ET.fromstring(data)
 files = ['package.json','README.md','CHANGELOG.md','LICENSE.txt','BLOOD-LICENSE.txt','snippets.json','icon.png','blood.svg',
-         'server.js','rpc.js','tasks.js','help.js','catalog.js','context.js','extension.js','stdlib.json',
+         'server.js','rpc.js','tasks.js','runner.js','bindings.js','native.js','winlibs.js','impact.js','issues.js','symbols.js','explorer.js','help.js','catalog.js','context.js','extension.js','stdlib.json',
          'model.js','editor.js','language-configuration.json','blood.tmLanguage.json',
          'playground.blood']
 vsix = out / (basename + '.vsix')
@@ -72,7 +72,7 @@ with ZipFile(vsix, 'w', ZIP_DEFLATED, compresslevel=9) as z:
         z.write(root / rel, 'extension/' + rel)
 source = out / (basename + '-source.zip')
 with ZipFile(source, 'w', ZIP_DEFLATED, compresslevel=9) as z:
-    extras = ['server.test.js','tools.test.js','adapter.test.js','core.test.js','model.test.js','check-examples.js','check-grammar.js',
+    extras = ['workflow.test.js','features.test.js','runner.test.js','server.test.js','tools.test.js','adapter.test.js','core.test.js','model.test.js','check-examples.js','check-grammar.js',
               'host-package.json','host-test.js','index-stdlib.js','package.py']
     for rel in files + extras + ['preview.png', 'demo.gif', 'blood-complete-demo.mp4', '.gitignore', '.vscodeignore']:
         z.write(root / rel, name + '/' + rel)

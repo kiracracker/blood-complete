@@ -1,5 +1,29 @@
 # Changelog
 
+## 3.3.0 — C bindings, linker diagnostics and related tests
+
+- Generate an editable Blood draft from selected C declarations, with a list of skipped cases.
+- Check extern strings and native aliases as you type. Jump to an open C binding by symbol.
+- Locate linker errors on open declarations and suggest documented Windows libraries for recognized imports.
+- Inspect callers and callees. Run related tests through inline actions and see their latest results and elapsed times.
+- Add a quiet Lint command, breakpoint declarations and automatic compiler discovery in standard user folders.
+
+## 3.2.0 — Navigation, hints and testing
+
+- Find references in the active file, with workspace results when available from the Blood server.
+- Rename scoped local bindings or use a compatible language server for project edits.
+- Show inferred types and parameter labels for recognized calls, including external services.
+- Discover named Blood tests in Test Explorer. Run selections, cancel runs and inspect failed output.
+- Inspect a separate log of unsuccessful processes and recover from language server exits with bounded retries.
+- Preserve the quiet editor Run and Test commands introduced in 3.1.
+
+## 3.1.0 — Quiet commands and compiler problems
+
+- Run commands directly in reusable Blood terminals without VS Code task signals. Strip bells from standard output and errors. Display exit codes and durations.
+- Show located compiler warnings, failures and traps in Problems. Clear outdated markers on edits and reruns.
+- Add Stop, Show Command History and Clear Compiler Problems. Keep language server diagnostics separate.
+- Support basic line input through pipes. For raw TTY or hidden input use a regular shell.
+
 ## 3.0.1 — Blood Complete 3
 
 - Run, build, check and test a project from VS Code. Launch an existing executable when you want to skip compilation.

@@ -63,7 +63,7 @@ function connect(executable,cwd,rootUri,log,notify){
   });
   const ready=request('initialize',{processId:process.pid,rootUri,
     workspaceFolders:[{uri:rootUri,name:require('node:path').basename(cwd)}],
-    capabilities:{general:{positionEncodings:['utf-16']},textDocument:{hover:{contentFormat:['markdown','plaintext']},publishDiagnostics:{}}}
+    capabilities:{general:{positionEncodings:['utf-16']},textDocument:{hover:{contentFormat:['markdown','plaintext']},publishDiagnostics:{},references:{},rename:{prepareSupport:true}}}
   },10000).then(result=>{
     const c=result?.capabilities;
     if(!c||(c.positionEncoding&&c.positionEncoding!=='utf-16')){stop('Could not initialize Blood LSP');return;}

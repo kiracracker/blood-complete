@@ -28,6 +28,18 @@ const register=kind=>(selector,provider,...triggers)=>{
 };
 const mock={
   Range,MarkdownString,
+  CodeActionKind:{QuickFix:'quickfix'},DiagnosticSeverity:{Warning:1,Error:0},
+  Diagnostic:class{constructor(range,message,severity){Object.assign(this,{range,message,severity});}},
+  CodeAction:class{constructor(title,kind){Object.assign(this,{title,kind});}},
+  CodeLens:class{constructor(range,command){Object.assign(this,{range,command});}},
+  CallHierarchyItem:class{constructor(kind,name,detail,uri,range,selectionRange){Object.assign(this,{kind,name,detail,uri,range,selectionRange});}},
+  CallHierarchyIncomingCall:class{constructor(from,fromRanges){Object.assign(this,{from,fromRanges});}},
+  CallHierarchyOutgoingCall:class{constructor(to,fromRanges){Object.assign(this,{to,fromRanges});}},
+  WorkspaceEdit:class{edits=[];replace(uri,range,newText){this.edits.push({uri,range,newText});}},
+  InlayHint:class{constructor(position,label,kind){Object.assign(this,{position,label,kind});}},
+  InlayHintKind:{Type:1,Parameter:2},
+  EventEmitter:class{event=idle;dispose(){}},
+  tests:{createTestController:()=>({...idle(),createRunProfile:idle})},TestRunProfileKind:{Run:1},
   CompletionItemKind:{Function:2,Method:1,Module:8},
   CompletionList:class {constructor(items,isIncomplete){Object.assign(this,{items,isIncomplete});}},
   CompletionItem:class {constructor(label,kind){Object.assign(this,{label,kind});}},
@@ -42,11 +54,13 @@ const mock={
   Location:class {constructor(uri,range){Object.assign(this,{uri,range});}},
   DocumentSymbol:class {constructor(name,detail,kind,range,selectionRange){Object.assign(this,{name,detail,kind,range,selectionRange});}},
   DecorationRangeBehavior:{ClosedClosed:1},
-  workspace:{textDocuments:[],onDidOpenTextDocument:idle,onDidCloseTextDocument:idle,onDidSaveTextDocument:idle,
+  workspace:{createFileSystemWatcher:()=>({...idle(),onDidCreate:idle,onDidDelete:idle,onDidChange:idle}),textDocuments:[],onDidOpenTextDocument:idle,onDidCloseTextDocument:idle,onDidSaveTextDocument:idle,
     onDidGrantWorkspaceTrust:idle,onDidChangeWorkspaceFolders:idle,getConfiguration:()=>({get:(name,fallback)=>name==='highlighting'&&appearance||fallback}),
     onDidChangeTextDocument:idle,onDidChangeConfiguration:idle,
     openTextDocument:async data=>data},
-  languages:{createDiagnosticCollection:idle,registerFoldingRangeProvider:idle,registerWorkspaceSymbolProvider:idle,registerCompletionItemProvider:register('complete'),registerSignatureHelpProvider:register('signature'),
+  languages:{registerCodeActionsProvider:register('fixes'),registerCodeLensProvider:register('lenses'),
+    registerCallHierarchyProvider:register('calls'),registerReferenceProvider:register('refs'),registerRenameProvider:register('rename'),
+    registerInlayHintsProvider:register('hints'),createDiagnosticCollection:()=>({...idle(),set(){},delete(){}}),registerFoldingRangeProvider:idle,registerWorkspaceSymbolProvider:idle,registerCompletionItemProvider:register('complete'),registerSignatureHelpProvider:register('signature'),
     registerHoverProvider:register('hover'),registerDocumentHighlightProvider:register('highlight'),
     registerDefinitionProvider:register('definition'),registerDocumentSymbolProvider:register('outline')},
   commands:{registerCommand(id,handler){providers[id]=handler;return {dispose(){}};}},
@@ -77,7 +91,7 @@ function get(text,...args){return providers.complete.provider.provideCompletionI
 test('extension registers all providers, commands and trigger characters',()=>{
   assert.deepEqual(providers.complete.triggers,['.']);
   assert.deepEqual(providers.signature.triggers,['(',',']);
-  assert.equal(typeof providers['bloodComplete.search'],'function');
+  for(const {command} of pkg.contributes.commands)assert.equal(typeof providers[command],'function',command);
   assert(pkg.contributes.languages[0].extensions.includes('.blood'));
 });
 test('member insert and replace ranges retain the namespace and do not double parentheses',()=>{
@@ -166,4 +180,35 @@ test('external services keep separate native symbols, docs and signatures',()=>{
  assert.equal(sig.label.slice(...sig.parameters[0].label),'count: u32');
  assert.match(get(src.slice(0,-6)+'Disk.').find(x=>x.label==='read').detail,/disk_read/);
  assert.doesNotMatch(get(src.slice(0,-6)+'Internal.').find(x=>x.label==='read').detail,/extern/);
+});
+test('Rename, references and hints use the active document and isolate shadowed names',()=>{
+  const code='fn add(left: u32, right: u32) -> u32 { left + right }\nfn demo() { let word = "ok"\n{ let word = "other"\nword }\nlet sum = add(3, 4)\n"$word" }';
+  const [doc,pos,token]=input(code,code.indexOf('word')+1);
+  const refs=providers.refs.provider.provideReferences(doc,pos,{includeDeclaration:false},token);
+  assert.deepEqual(refs.map(r=>doc.offsetAt(r.range.start)),[code.lastIndexOf('word')]);
+  const rename=providers.rename.provider;
+  assert.equal(doc.offsetAt(rename.prepareRename(doc,pos,token).start),code.indexOf('word'));
+  const edit=rename.provideRenameEdits(doc,pos,'message',token);
+  assert.deepEqual(edit.edits.map(e=>doc.offsetAt(e.range.start)),[code.indexOf('word'),code.lastIndexOf('word')]);
+  assert.throws(()=>rename.provideRenameEdits(doc,pos,'sum',token),/shadow/);
+  const hints=providers.hints.provider.provideInlayHints(doc,new Range(doc.positionAt(0),doc.positionAt(code.length)),token);
+  assert.deepEqual(hints.map(h=>h.label),[': str',': str',': u32','left:','right:']);
+});
+test('native code actions generate a scoped edit for a static string',()=>{
+  const code='extern service Win { fn title(s: std.ffi.CStr) = "Title" }\nfn f() { Win.title("hey") }';
+  const [doc,pos]=input(code,code.indexOf('hey'));
+  const actions=providers.fixes.provider.provideCodeActions(doc,new Range(pos,pos));
+  assert.equal(actions.length,1);
+  assert.equal(actions[0].edit.edits[0].newText,'c"hey"');
+  assert.equal(actions[0].diagnostics[0].source,'Blood FFI');
+});
+test('Call Hierarchy distinguishes caller and callee and drops stale nodes',()=>{
+  const code='fn a() {} fn b() { a() a() } test "example" { b() }';
+  const [doc,pos]=input(code,code.indexOf('b('));
+  const provider=providers.calls.provider;
+  const item=provider.prepareCallHierarchy(doc,pos);
+  assert.equal(provider.provideCallHierarchyIncomingCalls(item)[0].from.name,'example');
+  const edge=provider.provideCallHierarchyOutgoingCalls(item)[0];
+  assert.equal(edge.to.name,'a');assert.equal(edge.fromRanges.length,2);
+  doc.version++;assert.deepEqual(provider.provideCallHierarchyOutgoingCalls(item),[]);
 });

@@ -2,8 +2,8 @@
   "name": "blood-complete",
   "displayName": "Blood Complete",
   "icon": "icon.png",
-  "description": "Write and run Blood in VS Code. Get IntelliSense, hover examples, C bindings, language server navigation and separate Run, Build, Check and Test actions.",
-  "version": "3.0.1",
+  "description": "Write Blood with offline IntelliSense, draft bindings from C headers and run related tests right above the function you just changed.",
+  "version": "3.3.0",
   "publisher": "kiracracker",
   "license": "MIT",
   "engines": {
@@ -25,7 +25,8 @@
   ],
   "main": "./extension.js",
   "activationEvents": [
-    "onLanguage:blood"
+    "onLanguage:blood",
+    "workspaceContains:**/*.blood"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -117,6 +118,41 @@
       {
         "command": "bloodComplete.fileIcon",
         "title": "Blood Complete: Use Official Blood File Icon in Material Icon Theme"
+      },
+      {
+        "command": "bloodComplete.stop",
+        "title": "Blood Complete: Stop",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "bloodComplete.clearProblems",
+        "title": "Blood Complete: Clear Compiler Problems"
+      },
+      {
+        "command": "bloodComplete.showCommandLog",
+        "title": "Blood Complete: Show Command History"
+      },
+      {
+        "command": "bloodComplete.showFailures",
+        "title": "Blood Complete: Show Failures"
+      },
+      {
+        "command": "bloodComplete.cBindings",
+        "title": "Blood Complete: Generate Bindings from C Selection",
+        "enablement": "editorHasSelection"
+      },
+      {
+        "command": "bloodComplete.findBinding",
+        "title": "Blood Complete: Find C Symbol"
+      },
+      {
+        "command": "bloodComplete.lint",
+        "title": "Blood Complete: Lint",
+        "enablement": "editorLangId == blood && isWorkspaceTrusted"
+      },
+      {
+        "command": "bloodComplete.windowsLibrary",
+        "title": "Blood Complete: Find Windows Library"
       }
     ],
     "configuration": {
@@ -164,7 +200,7 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Absolute path to the Blood compiler. Leave empty to find blood on PATH."
+          "description": "Absolute path to Blood. If blank, search PATH and standard user installation folders."
         },
         "bloodComplete.runArguments": {
           "type": "array",
@@ -180,6 +216,36 @@
           "default": true,
           "scope": "resource",
           "description": "Start blood lsp for saved Blood files in trusted folders. Disable if another extension runs the server."
+        },
+        "bloodComplete.inlayHints": {
+          "type": "string",
+          "scope": "resource",
+          "enum": [
+            "both",
+            "types",
+            "parameters",
+            "off"
+          ],
+          "default": "both",
+          "description": "Show inferred types and argument names in supported Blood expressions."
+        },
+        "bloodComplete.autoRestartServer": {
+          "type": "boolean",
+          "scope": "resource",
+          "default": true,
+          "description": "Automatically retry a stopped language server up to three times per minute."
+        },
+        "bloodComplete.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Show quiet Run, callers and related test actions above declarations in trusted local files."
+        },
+        "bloodComplete.ffiChecks": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Check local extern service string parameters and native symbol calls while editing."
         }
       }
     },
@@ -206,6 +272,11 @@
           "command": "bloodComplete.check",
           "when": "editorLangId == blood",
           "group": "navigation@3"
+        },
+        {
+          "command": "bloodComplete.stop",
+          "when": "editorLangId == blood && isWorkspaceTrusted",
+          "group": "navigation@4"
         }
       ],
       "editor/context": [
@@ -243,6 +314,26 @@
           "command": "bloodComplete.runBuilt",
           "when": "editorLangId == blood",
           "group": "5_blood@7"
+        },
+        {
+          "command": "bloodComplete.stop",
+          "when": "editorLangId == blood && isWorkspaceTrusted",
+          "group": "5_blood@8"
+        },
+        {
+          "command": "bloodComplete.cBindings",
+          "when": "editorHasSelection && (editorLangId == c || editorLangId == cpp || editorLangId == plaintext || editorLangId == blood)",
+          "group": "5_blood@9"
+        },
+        {
+          "command": "bloodComplete.lint",
+          "when": "editorLangId == blood && isWorkspaceTrusted",
+          "group": "5_blood@10"
+        },
+        {
+          "command": "bloodComplete.findBinding",
+          "when": "editorLangId == blood",
+          "group": "5_blood@11"
         }
       ]
     },
@@ -271,10 +362,15 @@
         "mac": "cmd+alt+t",
         "when": "editorTextFocus && editorLangId == blood && isWorkspaceTrusted"
       }
+    ],
+    "breakpoints": [
+      {
+        "language": "blood"
+      }
     ]
   },
   "scripts": {
-    "test": "node --test core.test.js adapter.test.js model.test.js tools.test.js server.test.js",
+    "test": "node --test core.test.js adapter.test.js model.test.js tools.test.js server.test.js runner.test.js features.test.js workflow.test.js",
     "index": "node index-stdlib.js",
     "package": "python package.py"
   },
