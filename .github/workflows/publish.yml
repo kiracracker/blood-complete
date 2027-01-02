@@ -1,0 +1,75 @@
+name: Publish Blood Complete
+
+on:
+  release:
+    types: [published]
+  # Manual runs and changes to this file only test and package the extension.
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'kiracracker/blood-complete' && (github.event_name != 'release' || !github.event.release.prerelease)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Validate extension and release tag
+        run: |
+          set -euo pipefail
+          test "$(jq -r '.publisher + "." + .name' package.json)" = kiracracker.blood-complete
+          version=$(jq -er '.version' package.json)
+          [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            test "$GITHUB_REF" = "refs/tags/v$version"
+            git merge-base --is-ancestor HEAD origin/main
+          fi
+      - run: node --test *.test.js
+      - name: Build the release VSIX
+        run: |
+          python3 package.py dist
+          mv "dist/blood-complete-$(jq -r .version package.json).vsix" dist/blood-complete.vsix
+          sha256sum dist/blood-complete.vsix
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blood-complete
+          path: dist/blood-complete.vsix
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft && github.repository == 'kiracracker/blood-complete'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: vscode-marketplace
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: blood-complete
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Publish the tested VSIX with Marketplace OIDC
+        run: |
+          set -euo pipefail
+          manifest=$(unzip -p blood-complete.vsix extension/package.json)
+          test "$(jq -r '.publisher + "." + .name' <<< "$manifest")" = kiracracker.blood-complete
+          test "$GITHUB_REF" = "refs/tags/v$(jq -r .version <<< "$manifest")"
+          npx --yes @vscode/vsce@4.0.2 publish --oidc --packagePath blood-complete.vsix
