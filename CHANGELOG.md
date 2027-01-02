@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.0.0 - Start a Blood project in VS Code
+
+- Open Welcome to create a project from three templates, explore the library or try the playground.
+- Choose, check or install a compiler from a verified release archive.
+- Import a simple C header directly from Explorer and review the generated declarations.
+- Complete calls across open sibling files and jump to their declarations.
+- Format indentation with the editor and qualify common standard library calls through Quick Fix.
+
 ## 3.3.0 — C bindings, linker diagnostics and related tests
 
 - Generate an editable Blood draft from selected C declarations, with a list of skipped cases.

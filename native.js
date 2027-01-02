@@ -76,6 +76,22 @@ function register(v,context,getModel){
           fix.edit.replace(doc.uri,items[i].range,issue.replace);
           actions.push(fix);
         }
+        // Offer an explicit edit for a bare call. Never mark a project function as an error.
+        const m=getModel(doc);
+        const i=m?.beforeIndex(start+1),word=m?.tokens[i];
+        if(word&&word.s<=start&&start<=word.e&&m.tokens[i+1]?.v==='('&&
+          !['.','fn','namespace','@'].includes(m.tokens[i-1]?.v)&&!m.at(word.s)&&
+          !m.visible(word.s).some(s=>s.label===word.v)){
+          const lib=require('./catalog');
+          for(const candidate of require('./model').shortNames(word.v)){
+            if(candidate.label!==word.v)continue;
+            const qualified=lib.escapeName(candidate.entry.name);
+            const fix=new v.CodeAction('Use '+qualified,v.CodeActionKind.QuickFix);
+            fix.edit=new v.WorkspaceEdit();
+            fix.edit.replace(doc.uri,range(doc,word),qualified);
+            actions.push(fix);
+          }
+        }
         return actions;
       }
     },{providedCodeActionKinds:[v.CodeActionKind.QuickFix]}),

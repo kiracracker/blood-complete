@@ -1,14 +1,12 @@
 <p align="center"><img src="https://raw.githubusercontent.com/kiracracker/blood-complete/main/icon.png" width="90" alt="Blood Complete"></p>
 
-# Blood Complete 3.3
+# Blood Complete 4
 
-**Which tests should you run after changing one function? Look right above it.**
+**Go from an empty folder to your first passing Blood test.**
 
-Blood Complete brings [Blood](https://blood-lang.org/) into VS Code with offline IntelliSense, call examples and separate **Run**, **Build** and **Check** buttons.
+Run **Blood Complete: New Project**, choose **Function and test** and open `main.blood`. Click **Run 1 related test** above `greet`. Change the greeting, run the test again and see which assertion needs updating.
 
-**New in 3.3** · Click **Run related tests** above a function to run the tests that reach it in the same file. Click the caller count to jump to the code that uses it.
-
-**Working with C?** Select a prototype like `void ClearBackground(Color color);` with its `Color` definition and [generate a Blood binding](#turn-selected-c-declarations-into-a-blood-draft). If the linker reports a missing symbol, jump from **Problems** to the matching declaration in an open Blood file.
+Write [Blood](https://blood-lang.org/) in VS Code with offline IntelliSense, C header imports and inline test results. Use **Run**, **Build** or **Check** independently from the editor.
 
 [Install from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=kiracracker.blood-complete) · [GitHub](https://github.com/kiracracker/blood-complete) · [Download VSIX](https://github.com/kiracracker/blood-complete/releases/latest) · [Report an issue](https://github.com/kiracracker/blood-complete/issues)
 
@@ -16,7 +14,41 @@ Blood Complete brings [Blood](https://blood-lang.org/) into VS Code with offline
 
 [Watch the 18-second demo](https://github.com/kiracracker/blood-complete/raw/refs/heads/main/blood-complete-demo.mp4)
 
-## Try it in 30 seconds
+## Start here
+
+Open the Command Palette with **Ctrl+Shift+P** or **Cmd+Shift+P** and choose **Blood Complete: Welcome**. If you're trying the language for the first time, open the playground or browse the standard library offline. Running or testing a program needs the compiler and a trusted folder.
+
+| From Welcome | What happens |
+| --- | --- |
+| New project | Pick Hello, Blood!, Function and test, or Player scoreboard. Name your project and choose the parent folder. The extension creates a new directory with `package.blood` and `main.blood`. Existing folders are left untouched. |
+| Open playground | Experiment with a method, a test and a printable scoreboard in an unsaved tab. |
+| Import C header | Choose a small `.h` file and name the service. Review the generated draft in an unsaved tab. |
+| Explore standard library | Search 8,894 entries and open a signature, documentation and sample call where available. |
+
+### Set up the compiler
+
+- **Already have Blood?** Use **Check Compiler Version** to verify detection or **Choose Compiler** to select `blood` or `blood.exe`. The selection updates your VS Code user setting.
+- **Need a compiler?** Run **Blood Complete: Install Blood Compiler** in a trusted local folder. Confirm to download [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) from the official GitHub release. The installer checks the pinned SHA-256 before extraction and selects the compiler for VS Code. It uses the system tar utility and keeps the files in extension storage. It leaves PATH and other installations untouched. Windows x64 is experimental. Linux x64, Linux arm64 and macOS arm64 are also supported by the download command. This command installs the pinned release, even if you already use a newer compiler.
+- The compiler may need additional system tools for native builds. Restore your previous compiler by clearing **Compiler Path** or choosing its executable again.
+
+### Editing in 4.0
+
+- Open two Blood files in the same directory with the same explicit namespace. Complete functions or external service methods from the other tab, inspect signatures and use **F12**. Ambiguous candidates are omitted. Turn off **Open File Suggestions** to limit local completions to one document.
+- On a bare standard call such as `write_out("Hello")`, press **Ctrl+.** and choose **Use std.sys.Stdio.write_out**. The edit leaves your arguments in place.
+- Use **Format Document** for indentation. To enable it on save for Blood only, add the following setting. The formatter preserves multiline string content and skips unbalanced delimiters, block comment markers and oversized documents.
+
+```json
+"[blood]": {
+  "editor.defaultFormatter": "kiracracker.blood-complete",
+  "editor.formatOnSave": true
+}
+```
+
+### Importing C headers
+
+Right-click a local `.h` file in Explorer or use **Blood Complete: Import C Header**. Simple include guards, `#pragma once` and include lines are accepted. Includes are not expanded. Keep files under 100,000 characters. For conditional compilation, packing directives or macros, select just the prototypes and required record definitions and use the selection command below. Always review the draft before linking.
+
+## Try completions in 30 seconds
 
 1. Open the Command Palette and run **Blood Complete: Open Playground**. The sample opens in an unsaved tab. You can explore it without installing a compiler.
 2. Inside `main`, type `player.` and choose `label`. Hover over `label` for an example or press **F12** to visit the definition.
@@ -26,7 +58,7 @@ Blood Complete brings [Blood](https://blood-lang.org/) into VS Code with offline
 std.sys.Stdio.write_out(player.label())?
 ```
 
-## New in 3.3
+## C bindings and related tests
 
 ### Turn selected C declarations into a Blood draft
 
@@ -174,16 +206,16 @@ To keep only native theme colors, set **Blood Complete › Highlighting** to **t
 
 ## Compatibility
 
-Everything runs locally. The language server does not trigger a Build task. Run executes your program and Test executes your tests. Untrusted folders and untitled files use offline assistance.
+Editing runs locally. The optional compiler installer downloads an archive from GitHub after confirmation. The language server does not trigger a Build task. Run executes your program and Test executes your tests. Untrusted folders and untitled files use offline assistance.
 
-The server receives open Blood documents and unsaved edits up to one million UTF-16 units. The local analyzer works in the current file. For explicitly typed vectors and common constructors, it filters out methods that require a different element type. It recognizes common declarations, typed values, constructors, several kinds of chained calls and simple scopes. Complex generics, destructuring, closures, nested interpolations and malformed code can lead to missing or extra suggestions. The index targets Blood 0.0.27. Argument insertion leaves error handling to you. For files larger than 220,000 UTF-16 units, the extension limits completions to nearby code and skips the extra color and navigation pass. Native syntax coloring still applies.
+The server receives open Blood documents and unsaved edits up to one million UTF-16 units. The local analyzer tracks scopes in the current file and offers additional suggestions from open sibling files. For explicitly typed vectors and common constructors, it filters out methods that require a different element type. It recognizes common declarations, typed values, constructors, several kinds of chained calls and simple scopes. Complex generics, destructuring, closures, nested interpolations and malformed code can lead to missing or extra suggestions. The index targets Blood 0.0.27. Argument insertion leaves error handling to you. For files larger than 220,000 UTF-16 units, the extension limits completions to nearby code and skips the extra color and navigation pass. Native syntax coloring still applies.
 
 ## Build and test
 
 The source archive includes the generated catalog. Node.js 20+ and Python 3 can run the core tests and package the extension without additional dependencies.
 
 ```sh
-node --test core.test.js adapter.test.js model.test.js tools.test.js server.test.js runner.test.js features.test.js workflow.test.js
+node --test core.test.js adapter.test.js model.test.js tools.test.js server.test.js runner.test.js features.test.js workflow.test.js start.test.js
 python package.py
 ```
 

@@ -16,7 +16,8 @@ function settings(doc) {
   const cfg = vscode.workspace.getConfiguration('bloodComplete',doc.uri);
   return {insertArguments:cfg.get('insertArguments',true),localFunctions:cfg.get('localFunctions',true),
     receiverMethods:cfg.get('receiverMethods',true),shortNames:cfg.get('shortNames',true),
-    model:editorTools.getModel(doc)};
+    model:editorTools.getModel(doc),
+    peers:cfg.get('openFileSuggestions',true)?require('./siblings').collect(doc,vscode.workspace.textDocuments,editorTools.getModel):undefined};
 }
 function context(doc,pos) {
   const offset=doc.offsetAt(pos);
@@ -45,7 +46,7 @@ function asItem(s,range,after,cfg) {
   item.range=range;
   item.sortText=String(s.qualified?80:entry.start!==undefined?1:priority.get(label)??50).padStart(2,'0')+label;
   if(s.qualified)item.label={label,description:lib.escapeName(entry.name)};
-  item.detail=lib.displaySig(entry);
+  item.detail=lib.displaySig(entry)+(s.document?' · '+require('node:path').basename(s.document.uri.fsPath):'');
   item.documentation=docs(s);
   const insertion=lib.insertion(s,after,cfg.insertArguments);
   if (insertion===label) item.insertText=label;
@@ -90,7 +91,7 @@ function provideHover(doc,pos,contents) {
   const {before,source,cfg}=context(doc,range.end);
   const code=cfg.model?cfg.model.code.slice(0,before.length):ctx.codeAt(before);
   if(code===undefined)return;
-  const s=cfg.model?cfg.model.at(before.length-1):ctx.findSymbol(ctx.pathAt(code),code,source,cfg);
+  const s=cfg.model?(cfg.model.at(before.length-1)||require('./siblings').lookup(cfg.model,before.length,cfg.peers)):ctx.findSymbol(ctx.pathAt(code),code,source,cfg);
   const md=new vscode.MarkdownString();
   for(const part of [contents].flat().filter(Boolean)){
     if(typeof part==='string')md.appendMarkdown(part);
@@ -131,6 +132,8 @@ async function fileIcon(context,manual){
   if(manual)vscode.window.showInformationMessage('Blood file icon configured for Material Icon Theme.');
 }
 function activate(context) {
+  require('./start').register(vscode,context);
+  require('./format').register(vscode,context);
   fileIcon(context,false).catch(e=>console.warn('Blood icon refresh failed',e));
   context.subscriptions.push(vscode.commands.registerCommand('bloodComplete.fileIcon',()=>fileIcon(context,true)));
   const selector={language:'blood'};

@@ -34,6 +34,10 @@ function register(v,context,getModel){
   const log=ui.createOutputChannel('Blood Commands');
   const failures=ui.createOutputChannel('Blood Failures');
   function failure(e){
+    if(ui.showErrorMessage&&/compiler path|ENOENT|EACCES/i.test(e.message)){
+      ui.showErrorMessage('Could not start Blood. Check your compiler setup.','Open Welcome')
+        .then(choice=>{if(choice)v.commands.executeCommand('bloodComplete.home');});
+    }
     log.appendLine('Blood Complete: '+plain(e.message));
     log.show(true);
   }

@@ -2,8 +2,8 @@
   "name": "blood-complete",
   "displayName": "Blood Complete",
   "icon": "icon.png",
-  "description": "Write Blood with offline IntelliSense, draft bindings from C headers and run related tests right above the function you just changed.",
-  "version": "3.3.0",
+  "description": "Create, run and test Blood projects in VS Code. Get offline IntelliSense, cross-file completions, C header imports and compiler diagnostics.",
+  "version": "4.0.0",
   "publisher": "kiracracker",
   "license": "MIT",
   "engines": {
@@ -18,10 +18,12 @@
     "blood language",
     "intellisense",
     "autocomplete",
-    "lsp",
+    "language server",
     "syntax highlighting",
     "ffi",
-    "snippets"
+    "snippets",
+    "testing",
+    "C bindings"
   ],
   "main": "./extension.js",
   "activationEvents": [
@@ -153,6 +155,33 @@
       {
         "command": "bloodComplete.windowsLibrary",
         "title": "Blood Complete: Find Windows Library"
+      },
+      {
+        "command": "bloodComplete.home",
+        "title": "Blood Complete: Welcome"
+      },
+      {
+        "command": "bloodComplete.newProject",
+        "title": "Blood Complete: New Project"
+      },
+      {
+        "command": "bloodComplete.importHeader",
+        "title": "Blood Complete: Import C Header"
+      },
+      {
+        "command": "bloodComplete.chooseCompiler",
+        "title": "Blood Complete: Choose Compiler",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "bloodComplete.checkCompiler",
+        "title": "Blood Complete: Check Compiler Version",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "bloodComplete.installCompiler",
+        "title": "Blood Complete: Install Blood Compiler",
+        "enablement": "isWorkspaceTrusted"
       }
     ],
     "configuration": {
@@ -246,6 +275,11 @@
           "default": true,
           "scope": "resource",
           "description": "Check local extern service string parameters and native symbol calls while editing."
+        },
+        "bloodComplete.openFileSuggestions": {
+          "type": "boolean",
+          "default": true,
+          "description": "Complete unambiguous functions and extern methods from open files in the same directory and namespace."
         }
       }
     },
@@ -277,6 +311,11 @@
           "command": "bloodComplete.stop",
           "when": "editorLangId == blood && isWorkspaceTrusted",
           "group": "navigation@4"
+        },
+        {
+          "command": "bloodComplete.home",
+          "when": "editorLangId == blood",
+          "group": "blood@1"
         }
       ],
       "editor/context": [
@@ -335,6 +374,13 @@
           "when": "editorLangId == blood",
           "group": "5_blood@11"
         }
+      ],
+      "explorer/context": [
+        {
+          "command": "bloodComplete.importHeader",
+          "when": "resourceExtname == .h",
+          "group": "blood@1"
+        }
       ]
     },
     "keybindings": [
@@ -370,7 +416,7 @@
     ]
   },
   "scripts": {
-    "test": "node --test core.test.js adapter.test.js model.test.js tools.test.js server.test.js runner.test.js features.test.js workflow.test.js",
+    "test": "node --test core.test.js adapter.test.js model.test.js tools.test.js server.test.js runner.test.js features.test.js workflow.test.js start.test.js",
     "index": "node index-stdlib.js",
     "package": "python package.py"
   },

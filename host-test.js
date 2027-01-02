@@ -46,7 +46,7 @@ async function run() {
     report('Hover displays I/O errors');
     assert((await vscode.commands.getCommands()).includes('bloodComplete.search'));
     report('Search command registered');
-    assert(h.some(x=>x.contents.some(c=>c.value?.includes('Example call'))));
+    assert(h.some(x=>x.contents.some(c=>c.value?.replaceAll('&nbsp;', ' ').includes('Example call'))));
     if(process.env.BLOOD_SAMPLE){
       const file=await vscode.workspace.openTextDocument(vscode.Uri.file(process.env.BLOOD_SAMPLE));
       await vscode.window.showTextDocument(file);

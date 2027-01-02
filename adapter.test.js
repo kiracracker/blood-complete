@@ -58,7 +58,7 @@ const mock={
     onDidGrantWorkspaceTrust:idle,onDidChangeWorkspaceFolders:idle,getConfiguration:()=>({get:(name,fallback)=>name==='highlighting'&&appearance||fallback}),
     onDidChangeTextDocument:idle,onDidChangeConfiguration:idle,
     openTextDocument:async data=>data},
-  languages:{registerCodeActionsProvider:register('fixes'),registerCodeLensProvider:register('lenses'),
+  languages:{registerDocumentFormattingEditProvider:idle,registerCodeActionsProvider:register('fixes'),registerCodeLensProvider:register('lenses'),
     registerCallHierarchyProvider:register('calls'),registerReferenceProvider:register('refs'),registerRenameProvider:register('rename'),
     registerInlayHintsProvider:register('hints'),createDiagnosticCollection:()=>({...idle(),set(){},delete(){}}),registerFoldingRangeProvider:idle,registerWorkspaceSymbolProvider:idle,registerCompletionItemProvider:register('complete'),registerSignatureHelpProvider:register('signature'),
     registerHoverProvider:register('hover'),registerDocumentHighlightProvider:register('highlight'),
@@ -211,4 +211,14 @@ test('Call Hierarchy distinguishes caller and callee and drops stale nodes',()=>
   const edge=provider.provideCallHierarchyOutgoingCalls(item)[0];
   assert.equal(edge.to.name,'a');assert.equal(edge.fromRanges.length,2);
   doc.version++;assert.deepEqual(provider.provideCallHierarchyOutgoingCalls(item),[]);
+});
+
+test('qualify an unresolved standard call without replacing shadowed or qualified calls',()=>{
+  const actions=code=>{
+    const [doc,pos]=input(code,code.lastIndexOf('write_out')+2);
+    return providers.fixes.provider.provideCodeActions(doc,new Range(pos,pos));
+  };
+  assert.equal(actions('fn f() { write_out("Hi")? }')[0].edit.edits[0].newText,'std.sys.Stdio.write_out');
+  for(const code of ['fn write_out() {} fn f() { write_out() }','fn f(){ Other.write_out() }','// write_out()','"write_out()"'])
+    assert.equal(actions(code).length,0);
 });

@@ -36,13 +36,23 @@ function complete(before,source=before,settings={}){
       list.push(...shortNames(query).filter(s=>!names.has(s.label)));
     }
   }
+  if(settings.peers?.size){
+    const owner=dot<0?'':path.slice(0,dot);
+    const occupied=new Set(list.map(s=>s.label));
+    if(!owner||(!list.length&&!model.visible(code.length).some(s=>s.label===owner))){
+      for(const [name,item] of settings.peers){
+        if((settings.localFunctions===false&&item.entry.kind==='local')||occupied.has(item.label))continue;
+        if((!owner&&!name.includes('.'))||(owner&&name===owner+'.'+item.label))list.push(item);
+      }
+    }
+  }
   return list.filter(({label})=>label.replace(/^r#/,'').toLowerCase().startsWith(query));
 }
 function findSymbol(path,before,source,settings={}){
   const entry=catalog.byName.get(catalog.qualify(path));
   if(entry)return {entry,label:catalog.leaf(path)};
   const model=settings.model||analyze(source||before);
-  const hit=model.lookup(model.beforeIndex(before.length));
+  const hit=model.lookup(model.beforeIndex(before.length))||require('./siblings').lookup(model,before.length,settings.peers);
   if(!hit || (settings.localFunctions===false&&hit.entry.kind==='local') ||
     (settings.receiverMethods===false&&hit.receiver))return;
   return hit;

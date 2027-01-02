@@ -32,7 +32,15 @@ function highlight(doc,pos){
 }
 function definition(doc,pos){
   const entry=getModel(doc)?.at(doc.offsetAt(pos))?.entry;
-  if(entry?.start===undefined)return;
+  if(entry?.start===undefined){
+    if(!vscode.workspace.getConfiguration('bloodComplete',doc.uri).get('openFileSuggestions',true))return;
+    const word=doc.getWordRangeAtPosition(pos);
+    if(!word)return;
+    const peers=require('./siblings');
+    const hit=peers.lookup(getModel(doc),doc.offsetAt(word.end),peers.collect(doc,vscode.workspace.textDocuments,getModel));
+    if(hit)return new vscode.Location(hit.document.uri,range(hit.document,hit.entry.start,hit.entry.end));
+    return;
+  }
   return new vscode.Location(doc.uri,range(doc,entry.start,entry.end));
 }
 function outline(doc){
