@@ -1,18 +1,16 @@
-<p align="center"><img src="https://raw.githubusercontent.com/kiracracker/blood-complete/main/icon.png" width="90" alt="Blood Complete"></p>
+[![Blood Complete 4 for VS Code. From empty folder to passing test.](https://raw.githubusercontent.com/kiracracker/blood-complete/main/blood-complete-4.png)](https://marketplace.visualstudio.com/items?itemName=kiracracker.blood-complete)
 
-# Blood Complete 4
+Write [Blood](https://blood-lang.org/) in VS Code with offline IntelliSense, C header imports and inline test results. Choose **Run**, **Build** or **Check** right in the editor.
 
-**Go from an empty folder to your first passing Blood test.**
+[**Install from the VS Code Marketplace**](https://marketplace.visualstudio.com/items?itemName=kiracracker.blood-complete) · [Download VSIX](https://github.com/kiracracker/blood-complete/releases/latest) · [GitHub](https://github.com/kiracracker/blood-complete) · [Report an issue](https://github.com/kiracracker/blood-complete/issues)
 
-Run **Blood Complete: New Project**, choose **Function and test** and open `main.blood`. Click **Run 1 related test** above `greet`. Change the greeting, run the test again and see which assertion needs updating.
+## Run your first test
 
-Write [Blood](https://blood-lang.org/) in VS Code with offline IntelliSense, C header imports and inline test results. Use **Run**, **Build** or **Check** independently from the editor.
+Open **Blood Complete: New Project** and choose **Function and test**. In `main.blood`, change the greeting in `greet()` and click **Run 1 related test** above the function. Restore the original greeting and run it again to see the test pass.
 
-[Install from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=kiracracker.blood-complete) · [GitHub](https://github.com/kiracracker/blood-complete) · [Download VSIX](https://github.com/kiracracker/blood-complete/releases/latest) · [Report an issue](https://github.com/kiracracker/blood-complete/issues)
+[![Animated walkthrough of changing a greeting, running the related test and fixing the mismatch.](https://raw.githubusercontent.com/kiracracker/blood-complete/main/blood-complete-4.gif)](https://github.com/kiracracker/blood-complete/raw/refs/heads/main/blood-complete-4.mp4)
 
-![Blood Complete walkthrough showing a standard library completion, a method call and Go to Definition](https://raw.githubusercontent.com/kiracracker/blood-complete/main/demo.gif)
-
-[Watch the 18-second demo](https://github.com/kiracracker/blood-complete/raw/refs/heads/main/blood-complete-demo.mp4)
+[Watch the 18-second walkthrough (MP4)](https://github.com/kiracracker/blood-complete/raw/refs/heads/main/blood-complete-4.mp4) · [See IntelliSense and Go to Definition](https://github.com/kiracracker/blood-complete/raw/refs/heads/main/blood-complete-demo.mp4)
 
 ## Start here
 

@@ -3,7 +3,7 @@
   "displayName": "Blood Complete",
   "icon": "icon.png",
   "description": "Create, run and test Blood projects in VS Code. Get offline IntelliSense, cross-file completions, C header imports and compiler diagnostics.",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "publisher": "kiracracker",
   "license": "MIT",
   "engines": {

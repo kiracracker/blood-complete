@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.0.1 - Visual walkthrough
+
+- Add a new cover and an 18-second animated guide to creating a project, running a related test and fixing a failing assertion.
+- Keep both walkthroughs online so the videos add no weight to the extension package.
+
 ## 4.0.0 - Start a Blood project in VS Code
 
 - Open Welcome to create a project from three templates, explore the library or try the playground.
